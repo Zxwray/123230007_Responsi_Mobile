@@ -1,73 +1,77 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:flutter_html/flutter_html.dart';
-import '../models/show_model.dart';
-import '../services/tv_service.dart';
+import '../models/game_model.dart';
+import '../services/api_service.dart';
 
 class DetailPage extends StatefulWidget {
-  final int showId;
-  const DetailPage({super.key, required this.showId});
+  final int gameId;
+  const DetailPage({super.key, required this.gameId});
 
   @override
   State<DetailPage> createState() => _DetailPageState();
 }
 
 class _DetailPageState extends State<DetailPage> {
-  ShowModel? _show;
+  Map<String, dynamic>? _gameDetail;
   bool _isLoading = true;
   String? _errorMsg;
 
-  late Box<ShowModel> _favBox;
+  late Box<GameModel> _libraryBox;
 
   @override
   void initState() {
     super.initState();
-    _favBox = Hive.box<ShowModel>('favorites');
+    _libraryBox = Hive.box<GameModel>('library');
     _loadDetail();
   }
 
   Future<void> _loadDetail() async {
     try {
-      final show = await TvService.fetchShowDetail(widget.showId);
       setState(() {
-        _show = show;
+        _isLoading = true;
+        _errorMsg = null;
+      });
+      final detail = await ApiService.fetchGameDetail(widget.gameId);
+      setState(() {
+        _gameDetail = detail;
         _isLoading = false;
       });
     } catch (e) {
       setState(() {
-        _errorMsg = 'Gagal memuat detail show.';
+        _errorMsg = 'Gagal memuat detail game.';
         _isLoading = false;
       });
     }
   }
 
-  bool get _isFavorite => _favBox.containsKey(widget.showId);
+  bool get _isInLibrary => _libraryBox.containsKey(widget.gameId);
 
-  void _toggleFavorite() {
-    if (_show == null) return;
+  void _toggleLibrary() {
+    if (_gameDetail == null) return;
 
-    if (_isFavorite) {
-      _favBox.delete(widget.showId);
-      _showSnackBar('Dihapus dari favorit', Icons.favorite_border);
+    if (_isInLibrary) {
+      _libraryBox.delete(widget.gameId);
+      _showSnackBar('Game dihapus dari library');
     } else {
-      _favBox.put(widget.showId, _show!);
-      _showSnackBar('Ditambahkan ke favorit', Icons.favorite);
+      final game = GameModel(
+        id: _gameDetail!['id'] ?? widget.gameId,
+        title: _gameDetail!['title'] ?? '',
+        thumbnail: _gameDetail!['thumbnail'] ?? '',
+        genre: _gameDetail!['genre'] ?? '',
+        platform: _gameDetail!['platform'] ?? '',
+      );
+      _libraryBox.put(widget.gameId, game);
+      _showSnackBar('Game ditambahkan ke library!');
     }
     setState(() {});
   }
 
-  void _showSnackBar(String message, IconData icon) {
+  void _showSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
-          children: [
-            Icon(icon, color: const Color(0xFFE50914), size: 18),
-            const SizedBox(width: 8),
-            Text(message),
-          ],
-        ),
-        backgroundColor: const Color(0xFF1E1E1E),
+        content: Text(message),
+        backgroundColor: const Color.fromARGB(255, 255, 255, 255),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
@@ -79,20 +83,14 @@ class _DetailPageState extends State<DetailPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _show?.name ?? 'Detail',
+          _gameDetail?['title'] ?? 'Detail',
           style: const TextStyle(fontWeight: FontWeight.bold),
           overflow: TextOverflow.ellipsis,
         ),
-        actions: [
-          if (_show != null)
-            IconButton(
-              icon: Icon(
-                _isFavorite ? Icons.favorite : Icons.favorite_border,
-                color: _isFavorite ? const Color(0xFFE50914) : Colors.white,
-              ),
-              onPressed: _toggleFavorite,
-            ),
-        ],
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: _buildBody(),
     );
@@ -101,7 +99,14 @@ class _DetailPageState extends State<DetailPage> {
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFE50914)),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(color: Color(0xFF00C896)),
+            SizedBox(height: 16),
+            Text('Memuat detail game...', style: TextStyle(color: Colors.grey)),
+          ],
+        ),
       );
     }
 
@@ -123,56 +128,44 @@ class _DetailPageState extends State<DetailPage> {
       );
     }
 
-    if (_show == null) return const SizedBox();
+    if (_gameDetail == null) return const SizedBox();
 
-    final show = _show!;
+    final d = _gameDetail!;
+    final screenshots =
+        (d['screenshots'] as List<dynamic>?)?.cast<Map<String, dynamic>>() ??
+        [];
+
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
-            children: [
-              SizedBox(
-                width: double.infinity,
-                height: 280,
-                child: show.imageUrl != null
-                    ? CachedNetworkImage(
-                        imageUrl: show.imageUrl!.replaceAll(
-                          '/medium/',
-                          '/original/',
-                        ),
-                        fit: BoxFit.cover,
-                        placeholder: (_, __) =>
-                            Container(color: const Color(0xFF2A2A2A)),
-                        errorWidget: (_, __, ___) => CachedNetworkImage(
-                          imageUrl: show.imageUrl!,
-                          fit: BoxFit.cover,
-                        ),
-                      )
-                    : Container(
-                        color: const Color(0xFF2A2A2A),
-                        child: const Icon(
-                          Icons.tv_rounded,
-                          size: 80,
-                          color: Colors.grey,
-                        ),
+          SizedBox(
+            width: double.infinity,
+            height: 220,
+            child:
+                d['thumbnail'] != null && d['thumbnail'].toString().isNotEmpty
+                ? CachedNetworkImage(
+                    imageUrl: d['thumbnail'].toString(),
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) =>
+                        Container(color: const Color(0xFF2A2A2A)),
+                    errorWidget: (_, __, ___) => Container(
+                      color: const Color(0xFF2A2A2A),
+                      child: const Icon(
+                        Icons.videogame_asset,
+                        size: 80,
+                        color: Colors.grey,
                       ),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        const Color(0xFF121212).withOpacity(0.8),
-                      ],
+                    ),
+                  )
+                : Container(
+                    color: const Color(0xFF2A2A2A),
+                    child: const Icon(
+                      Icons.videogame_asset,
+                      size: 80,
+                      color: Colors.grey,
                     ),
                   ),
-                ),
-              ),
-            ],
           ),
 
           Padding(
@@ -180,127 +173,180 @@ class _DetailPageState extends State<DetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    _buildChip(d['genre']?.toString() ?? ''),
+                    _buildChip(
+                      d['platform']?.toString() ?? '',
+                      color: const Color(0xFF3A7BD5),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
                 Text(
-                  show.name,
+                  d['title']?.toString() ?? '',
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
+
                 Row(
                   children: [
-                    const Icon(
-                      Icons.star_rounded,
-                      color: Color(0xFFFFD700),
-                      size: 20,
+                    _buildInfoCol(
+                      'Release Date',
+                      d['release_date']?.toString() ?? '-',
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      show.rating != null
-                          ? show.rating!.toStringAsFixed(1)
-                          : 'N/A',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    _buildInfoCol(
+                      'Publisher',
+                      d['publisher']?.toString() ?? '-',
+                    ),
+                    _buildInfoCol(
+                      'Developer',
+                      d['developer']?.toString() ?? '-',
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-
-                if (show.genres.isNotEmpty)
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: show.genres.map((genre) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE50914).withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0xFFE50914).withOpacity(0.5),
-                          ),
-                        ),
-                        child: Text(
-                          genre,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFFE50914),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
                 const SizedBox(height: 16),
 
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                        label: const Text('Nonton'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFE50914),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _toggleLibrary,
+                    icon: Icon(
+                      _isInLibrary ? Icons.check : Icons.add,
+                      size: 20,
                     ),
-                    const SizedBox(width: 12),
-                    IconButton(
-                      onPressed: _toggleFavorite,
-                      icon: Icon(
-                        _isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: _isFavorite
-                            ? const Color(0xFFE50914)
-                            : Colors.white,
-                        size: 28,
-                      ),
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFF2A2A2A),
-                        padding: const EdgeInsets.all(10),
-                      ),
+                    label: Text(_isInLibrary ? 'In Library' : 'Get'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _isInLibrary
+                          ? const Color(0xFF2A2A2A)
+                          : Colors.indigo,
+                      foregroundColor: _isInLibrary
+                          ? Colors.indigo
+                          : Colors.white,
+                      side: _isInLibrary
+                          ? const BorderSide(color: Color(0xFF00C896))
+                          : null,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                  ],
+                  ),
                 ),
+                const SizedBox(height: 20),
 
-                if (show.summary != null && show.summary!.isNotEmpty) ...[
+                if (screenshots.isNotEmpty) ...[
                   const Text(
-                    'Overview',
+                    'Screenshots',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Html(
-                    data: show.summary,
-                    style: {
-                      'body': Style(
-                        color: Colors.grey[300],
-                        fontSize: FontSize(14),
-                        margin: Margins.zero,
-                        padding: HtmlPaddings.zero,
-                      ),
-                      'p': Style(
-                        color: Colors.grey[300],
-                        margin: Margins.only(bottom: 8),
-                      ),
-                    },
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 140,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: screenshots.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (context, i) {
+                        final imgUrl =
+                            screenshots[i]['image']?.toString() ?? '';
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: CachedNetworkImage(
+                            imageUrl: imgUrl,
+                            width: 220,
+                            height: 140,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => Container(
+                              width: 220,
+                              height: 140,
+                              color: const Color(0xFF2A2A2A),
+                            ),
+                            errorWidget: (_, __, ___) => Container(
+                              width: 220,
+                              height: 140,
+                              color: const Color(0xFF2A2A2A),
+                              child: const Icon(
+                                Icons.broken_image,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
+                  const SizedBox(height: 20),
                 ],
+
+                const Text(
+                  'Overview',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  d['description']?.toString() ?? 'Tidak ada deskripsi.',
+                  style: TextStyle(
+                    color: Colors.grey[300],
+                    fontSize: 14,
+                    height: 1.6,
+                  ),
+                ),
+                const SizedBox(height: 24),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChip(String label, {Color color = const Color(0xFF00C896)}) {
+    if (label.isEmpty) return const SizedBox();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.5)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          color: color,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoCol(String label, String value) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

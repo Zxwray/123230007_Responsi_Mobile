@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/game_model.dart';
 import 'login_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -10,18 +12,18 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  String _username = '';
+  String _email = '';
 
   @override
   void initState() {
     super.initState();
-    _loadUsername();
+    _loadEmail();
   }
 
-  Future<void> _loadUsername() async {
+  Future<void> _loadEmail() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _username = prefs.getString('username') ?? 'User';
+      _email = prefs.getString('email') ?? '';
     });
   }
 
@@ -44,7 +46,7 @@ class _ProfilePageState extends State<ProfilePage> {
             onPressed: () => Navigator.pop(context, true),
             child: const Text(
               'Logout',
-              style: TextStyle(color: Color(0xFFE50914)),
+              style: TextStyle(color: Colors.redAccent),
             ),
           ),
         ],
@@ -53,7 +55,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (confirm == true) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('username');
+      await prefs.remove('email');
 
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
@@ -74,142 +76,115 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            children: [
-              const SizedBox(height: 40),
+      body: ValueListenableBuilder(
+        valueListenable: Hive.box<GameModel>('library').listenable(),
+        builder: (context, Box<GameModel> box, _) {
+          final gameCount = box.length;
 
-              Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF2A2A2A),
-                  border: Border.all(
-                    color: const Color(0xFFE50914),
-                    width: 2.5,
+          return SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                children: [
+                  const SizedBox(height: 40),
+
+                  Container(
+                    width: 100,
+                    height: 100,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF2A2A2A),
+                      border: Border.all(
+                        color: const Color(0xFF00C896),
+                        width: 2.5,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.person_rounded,
+                      size: 56,
+                      color: Colors.grey,
+                    ),
                   ),
-                ),
-                child: const Icon(
-                  Icons.person_rounded,
-                  size: 56,
-                  color: Colors.grey,
-                ),
-              ),
-              const SizedBox(height: 16),
+                  const SizedBox(height: 32),
 
-              Text(
-                _username,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE50914).withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: const Color(0xFFE50914).withOpacity(0.4),
-                  ),
-                ),
-                child: const Text(
-                  'Member NontonSkuy!',
-                  style: TextStyle(color: Color(0xFFE50914), fontSize: 12),
-                ),
-              ),
-              const SizedBox(height: 36),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E1E1E),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.withOpacity(0.2)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E1E1E),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.withOpacity(0.2)),
+                    ),
+                    child: Column(
                       children: [
-                        const Icon(
-                          Icons.chat_bubble_outline_rounded,
-                          color: Color(0xFFE50914),
-                          size: 18,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Email:',
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: 14,
+                              ),
+                            ),
+                            Flexible(
+                              child: Text(
+                                _email,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                textAlign: TextAlign.right,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'Kesan & Pesan',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
+                        const Divider(color: Colors.grey, height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Games Dimiliki:',
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: 14,
+                              ),
+                            ),
+                            Text(
+                              '$gameCount',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    const Divider(color: Colors.grey, height: 20),
-                    _buildKesanPesan(
-                      'Kesan:',
-                      'Praktikum mobile ini sangat seru dan menantang! '
-                          'Banyak ilmu baru yang didapat, terutama tentang '
-                          'state management dan integrasi API. Seru banget!',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildKesanPesan(
-                      'Pesan:',
-                      'Semoga materi ke depannya makin menarik dan '
-                          'asisten praktikumnya selalu sabar membimbing. '
-                          'Terima kasih banyak! 🙏',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 32),
+                  ),
+                  const SizedBox(height: 32),
 
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _logout,
-                  icon: const Icon(Icons.logout_rounded, size: 18),
-                  label: const Text('Logout'),
-                ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _logout,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.redAccent,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: const Text('Logout'),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                ],
               ),
-              const SizedBox(height: 32),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
-    );
-  }
-
-  Widget _buildKesanPesan(String label, String content) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFFE50914),
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          content,
-          style: TextStyle(color: Colors.grey[300], fontSize: 13, height: 1.5),
-        ),
-      ],
     );
   }
 }

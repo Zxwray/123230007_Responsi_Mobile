@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'models/show_model.dart';
+import 'models/game_model.dart';
 import 'pages/login_page.dart';
 import 'pages/main_page.dart';
 
@@ -9,11 +9,11 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Hive.initFlutter();
-  Hive.registerAdapter(ShowModelAdapter());
-  await Hive.openBox<ShowModel>('favorites');
+  Hive.registerAdapter(GameModelAdapter());
+  await Hive.openBox<GameModel>('library');
 
   final prefs = await SharedPreferences.getInstance();
-  final isLoggedIn = prefs.getString('username') != null;
+  final isLoggedIn = prefs.getString('email') != null;
 
   runApp(MyApp(isLoggedIn: isLoggedIn));
 }
@@ -25,15 +25,15 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'NontonSkuy!',
+      title: 'Hydra Games',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: const Color(0xFF121212),
-        primaryColor: const Color(0xFFE50914),
+        primaryColor: const Color(0xFF00C896),
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFFE50914),
-          secondary: Color(0xFFE50914),
+          primary: Color(0xFF00C896),
+          secondary: Color(0xFF00C896),
           surface: Color(0xFF1E1E1E),
         ),
         appBarTheme: const AppBarTheme(
@@ -43,7 +43,7 @@ class MyApp extends StatelessWidget {
         ),
         bottomNavigationBarTheme: const BottomNavigationBarThemeData(
           backgroundColor: Color(0xFF1A1A1A),
-          selectedItemColor: Color(0xFFE50914),
+          selectedItemColor: Color(0xFF00C896),
           unselectedItemColor: Colors.grey,
           type: BottomNavigationBarType.fixed,
         ),
@@ -59,7 +59,7 @@ class MyApp extends StatelessWidget {
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFE50914),
+            backgroundColor: const Color(0xFF00C896),
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
@@ -68,7 +68,6 @@ class MyApp extends StatelessWidget {
             textStyle: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              letterSpacing: 1,
             ),
           ),
         ),

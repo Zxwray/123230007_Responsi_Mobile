@@ -10,18 +10,28 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMsg;
 
   Future<void> _login() async {
-    final username = _usernameController.text.trim();
+    final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
-    if (username.isEmpty || password.isEmpty) {
-      setState(() => _errorMsg = 'Username dan password tidak boleh kosong');
+    if (email.isEmpty || password.isEmpty) {
+      setState(() => _errorMsg = 'Email dan password tidak boleh kosong');
+      return;
+    }
+
+    if (!email.contains('@')) {
+      setState(() => _errorMsg = 'Format email tidak valid');
+      return;
+    }
+
+    if (password.length < 6) {
+      setState(() => _errorMsg = 'Password minimal 6 karakter');
       return;
     }
 
@@ -33,7 +43,7 @@ class _LoginPageState extends State<LoginPage> {
     await Future.delayed(const Duration(milliseconds: 800));
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('username', username);
+    await prefs.setString('email', email);
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -46,7 +56,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
-    _usernameController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -62,20 +72,20 @@ class _LoginPageState extends State<LoginPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE50914).withOpacity(0.15),
+                    color: const Color(0xFF00C896).withOpacity(0.15),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.video_library_rounded,
-                    color: Color(0xFFE50914),
+                    Icons.gamepad,
+                    color: Colors.blue,
                     size: 64,
                   ),
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'NontonSkuy!',
+                  'Hydra Games',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
@@ -85,17 +95,18 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Masuk untuk mulai nonton',
+                  'Browse & dapatkan game gratis!',
                   style: TextStyle(color: Colors.grey, fontSize: 13),
                 ),
                 const SizedBox(height: 40),
 
                 TextField(
-                  controller: _usernameController,
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
                   style: const TextStyle(color: Colors.white),
                   decoration: const InputDecoration(
-                    hintText: 'Username',
-                    prefixIcon: Icon(Icons.person_outline),
+                    hintText: 'Email',
+                    prefixIcon: Icon(Icons.email_outlined),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -138,6 +149,9 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _login,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                    ),
                     child: _isLoading
                         ? const SizedBox(
                             height: 20,

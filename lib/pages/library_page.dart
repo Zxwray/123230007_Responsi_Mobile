@@ -1,33 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../models/show_model.dart';
+import '../models/game_model.dart';
 import 'detail_page.dart';
 
-class FavoritePage extends StatelessWidget {
-  const FavoritePage({super.key});
+class LibraryPage extends StatelessWidget {
+  const LibraryPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Daftar Favorit',
+          'Library Anda',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
         ),
       ),
       body: ValueListenableBuilder(
-        valueListenable: Hive.box<ShowModel>('favorites').listenable(),
-        builder: (context, Box<ShowModel> box, _) {
+        valueListenable: Hive.box<GameModel>('library').listenable(),
+        builder: (context, Box<GameModel> box, _) {
           if (box.isEmpty) {
             return const Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.favorite_border, size: 72, color: Colors.grey),
+                  Icon(
+                    Icons.library_books_outlined,
+                    size: 72,
+                    color: Colors.grey,
+                  ),
                   SizedBox(height: 16),
                   Text(
-                    'Belum ada favorit',
+                    'Library masih kosong',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -36,7 +40,7 @@ class FavoritePage extends StatelessWidget {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    'Tambahkan show favorit kamu\ndari halaman detail.',
+                    'Tambahkan game dari halaman detail.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.grey, fontSize: 13),
                   ),
@@ -45,15 +49,15 @@ class FavoritePage extends StatelessWidget {
             );
           }
 
-          final shows = box.values.toList();
+          final games = box.values.toList();
 
           return ListView.separated(
             padding: const EdgeInsets.all(12),
-            itemCount: shows.length,
+            itemCount: games.length,
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
-              final show = shows[index];
-              return _FavoriteCard(show: show, box: box);
+              final game = games[index];
+              return _LibraryCard(game: game, box: box);
             },
           );
         },
@@ -62,41 +66,20 @@ class FavoritePage extends StatelessWidget {
   }
 }
 
-class _FavoriteCard extends StatelessWidget {
-  final ShowModel show;
-  final Box<ShowModel> box;
+class _LibraryCard extends StatelessWidget {
+  final GameModel game;
+  final Box<GameModel> box;
 
-  const _FavoriteCard({required this.show, required this.box});
+  const _LibraryCard({required this.game, required this.box});
 
-  void _confirmDelete(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E1E),
-        title: const Text(
-          'Hapus Favorit',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: Text(
-          'Hapus "${show.name}" dari daftar favorit?',
-          style: const TextStyle(color: Colors.grey),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () {
-              box.delete(show.id);
-              Navigator.pop(context);
-            },
-            child: const Text(
-              'Hapus',
-              style: TextStyle(color: Color(0xFFE50914)),
-            ),
-          ),
-        ],
+  void _deleteGame(BuildContext context) {
+    box.delete(game.id);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${game.title} dihapus dari library'),
+        backgroundColor: const Color.fromARGB(255, 255, 255, 255),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -106,7 +89,7 @@ class _FavoriteCard extends StatelessWidget {
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => DetailPage(showId: show.id)),
+        MaterialPageRoute(builder: (_) => DetailPage(gameId: game.id)),
       ),
       child: Container(
         decoration: BoxDecoration(
@@ -119,20 +102,20 @@ class _FavoriteCard extends StatelessWidget {
               borderRadius: const BorderRadius.horizontal(
                 left: Radius.circular(10),
               ),
-              child: show.imageUrl != null
+              child: game.thumbnail.isNotEmpty
                   ? CachedNetworkImage(
-                      imageUrl: show.imageUrl!,
-                      width: 70,
-                      height: 90,
+                      imageUrl: game.thumbnail,
+                      width: 90,
+                      height: 72,
                       fit: BoxFit.cover,
                       placeholder: (_, __) => Container(
-                        width: 70,
-                        height: 90,
+                        width: 90,
+                        height: 72,
                         color: const Color(0xFF2A2A2A),
                       ),
                       errorWidget: (_, __, ___) => Container(
-                        width: 70,
-                        height: 90,
+                        width: 90,
+                        height: 72,
                         color: const Color(0xFF2A2A2A),
                         child: const Icon(
                           Icons.broken_image,
@@ -141,10 +124,13 @@ class _FavoriteCard extends StatelessWidget {
                       ),
                     )
                   : Container(
-                      width: 70,
-                      height: 90,
+                      width: 90,
+                      height: 72,
                       color: const Color(0xFF2A2A2A),
-                      child: const Icon(Icons.tv_rounded, color: Colors.grey),
+                      child: const Icon(
+                        Icons.videogame_asset,
+                        color: Colors.grey,
+                      ),
                     ),
             ),
 
@@ -158,7 +144,7 @@ class _FavoriteCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      show.name,
+                      game.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -167,38 +153,32 @@ class _FavoriteCard extends StatelessWidget {
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          color: Color(0xFFFFD700),
-                          size: 15,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          show.rating != null
-                              ? show.rating!.toStringAsFixed(1)
-                              : 'N/A',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (show.genres.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          show.genres.take(2).join(' • '),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00C896).withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFF00C896).withOpacity(0.5),
                         ),
                       ),
+                      child: Text(
+                        game.genre,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF00C896),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      game.platform,
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
                   ],
                 ),
               ),
@@ -207,9 +187,9 @@ class _FavoriteCard extends StatelessWidget {
             IconButton(
               icon: const Icon(
                 Icons.delete_outline_rounded,
-                color: Color(0xFFE50914),
+                color: Colors.redAccent,
               ),
-              onPressed: () => _confirmDelete(context),
+              onPressed: () => _deleteGame(context),
             ),
           ],
         ),

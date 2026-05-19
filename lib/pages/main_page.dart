@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'home_page.dart';
-import 'favorite_page.dart';
+import 'library_page.dart';
 import 'profile_page.dart';
 
 class MainPage extends StatefulWidget {
@@ -13,7 +13,7 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   int _currentIndex = 0;
 
-  final List<Widget> _pages = const [HomePage(), FavoritePage(), ProfilePage()];
+  final List<Widget> _pages = const [HomePage(), LibraryPage(), ProfilePage()];
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +29,9 @@ class _MainPageState extends State<MainPage> {
             label: 'Beranda',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.favorite_outline),
-            activeIcon: Icon(Icons.favorite),
-            label: 'Favorit',
+            icon: Icon(Icons.library_books_outlined),
+            activeIcon: Icon(Icons.library_books),
+            label: 'Library',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
